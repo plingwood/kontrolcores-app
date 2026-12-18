@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    kotlin("android")
 }
 
 // Release signing comes from outside the repository: keystore.properties beside settings.gradle.kts (git-ignored) or KC_* environment variables. With neither, the release build is unsigned.
@@ -48,7 +47,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
+
     buildFeatures { viewBinding = false }
     testOptions { unitTests { isIncludeAndroidResources = true; all { t -> System.getenv("ROBOLECTRIC_DIR")?.let { d -> t.systemProperty("robolectric.offline", "true"); t.systemProperty("robolectric.dependency.dir", d) } } } }
     lint { abortOnError = true; warningsAsErrors = false }
@@ -65,6 +64,6 @@ dependencies {
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.6.1")
 }
