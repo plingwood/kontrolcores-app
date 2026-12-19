@@ -34,6 +34,15 @@ class FunctionalDesignTest {
         assertEquals(ReplyKind.ACKNOWLEDGED, Replies.parse(ack("Click Element", 1200))!!.kind)
     }
 
+    // The computer answers "no open problem" to an Acknowledge: the alert is not open there, so it closes here too, and a newer failure opens it again.
+    @Test fun nothingOpenReplyClosesTheAlertAndANewFailureReopensIt() {
+        val nothing = msg("KontrolCore: Nothing open", "\"Hard Selectors\" has no open problem.", 2000)
+        val closed = IncidentBook.build(listOf(failing("Hard Selectors", 1000), nothing), now)
+        assertEquals(IncidentState.RESOLVED, closed.single().state)
+        val again = IncidentBook.build(listOf(failing("Hard Selectors", 1000), nothing, failing("Hard Selectors", 3000)), now)
+        assertEquals(IncidentState.OPEN, again.single().state)
+    }
+
     // AC-01: one incident with ten failing runs is one incident, and Home and Alerts agree.
     @Test fun oneIncidentWithTenFailingRunsIsOneIncident() {
         val messages = listOf(failing("Accessibility Issues", 1000)) + (2..10).map { streak("Accessibility Issues", it, 1000L + it * 60) }
