@@ -261,7 +261,11 @@ abstract class Screen : Fragment() {
         bar.setTitleTextAppearance(ctx, com.google.android.material.R.style.TextAppearance_Material3_TitleLarge)
         bar.elevation = 0f
         if (isChild) { bar.navigationIcon = ContextCompat.getDrawable(ctx, R.drawable.ic_back)?.mutate()?.also { it.setTint(ctx.c(R.color.kc_text)) }; bar.navigationContentDescription = "Back"; bar.setNavigationOnClickListener { host.back() } }
-        else { bar.logo = ContextCompat.getDrawable(ctx, R.drawable.logo_inset); }
+        else {
+            // The launcher image is large (512 px), and a toolbar logo is drawn at its own size: fix it at 32 dp, with 12 dp to its right for the title.
+            val mark = ContextCompat.getDrawable(ctx, R.drawable.ic_launcher)?.mutate()
+            if (mark != null) bar.logo = android.graphics.drawable.LayerDrawable(arrayOf(mark)).also { it.setLayerSize(0, ctx.dp(32), ctx.dp(32)); it.setLayerInset(0, 0, 0, ctx.dp(12), 0) }
+        }
         toolbarActions(bar)
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(56)))
         val custom = body(ctx)
