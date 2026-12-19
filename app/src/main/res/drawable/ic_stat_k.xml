@@ -1,3 +1,9 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M6,4h3v6.5L15,4h3.8l-6.2,6.9L19,20h-3.7l-4.9,-7.1L9,14.4V20H6z" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="640" android:viewportHeight="640">
+    <!-- The KontrolCore mark as a one-colour shape (design/logo/kontrolcore-mark-small-mono.svg in the extension repository); Android tints it. -->
+    <group android:translateX="24" android:translateY="53">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M55,315 L61,105 Q65,62 126,35 L203,35 Q216,35 216,48 L213,171 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M42,490 L44,370 Q44,358 59,345 L381,55 Q405,34 431,34 L552,34 Q575,34 560,53 L77,493 Q42,519 42,490 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M150,482 L216,409 L214,473 Q212,506 178,506 L159,506 Q141,506 150,482 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M263,359 L362,281 L555,486 Q570,503 547,503 L397,503 Q383,503 372,490 Z" />
+    </group>
 </vector>
