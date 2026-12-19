@@ -36,6 +36,7 @@ object Replies {
         val title = m.title.trim()
         if (!m.isMessage || !title.startsWith("KontrolCore:")) return null
         val what = title.removePrefix("KontrolCore:").trim()
+        if (Alerts.alertShaped(what)) return null // an alert about a scenario, not an answer to a command
         val body = m.message.trim()
         fun reply(kind: ReplyKind, name: String = "", hours: Int = 1, command: String = "", requestId: String = "", text: String = body) =
             Reply(kind, name, hours, command, requestId, text, m.time, m.id)

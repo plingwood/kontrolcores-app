@@ -28,6 +28,9 @@ object Alerts {
     private val STILL_FAILING = Regex("""^Still failing: "(.+)"$""")
     private val SUITE = Regex("""^Suite (passed|failed|stopped): (.+)$""")
 
+    /** Whether what follows "KontrolCore: " in a title is an alert (a quoted scenario name, "Still failing:", "Suite ...") and not an answer to a command. */
+    fun alertShaped(rest: String): Boolean = rest.startsWith("\"") || STILL_FAILING.containsMatchIn(rest) || SUITE.containsMatchIn(rest)
+
     /** The meaning of a message, or null when it is not about the person's scenarios (an unreadable event, say). */
     fun classify(m: NtfyMessage): Alert? {
         if (!m.isMessage) return null
@@ -35,7 +38,7 @@ object Alerts {
         // An alert is told from a reply by what follows: a quoted scenario name, "Still failing:" or "Suite ...".
         val raw = m.title.trim().removePrefix("[CRITICAL]").trim()
         val rest = raw.removePrefix("KontrolCore:").trim()
-        val title = if (raw.startsWith("KontrolCore:") && (rest.startsWith("\"") || STILL_FAILING.containsMatchIn(rest) || SUITE.containsMatchIn(rest))) rest else raw
+        val title = if (raw.startsWith("KontrolCore:") && alertShaped(rest)) rest else raw
         val body = m.message
         // What the person or the app sent to the topic is a command, not an alert.
         if (PhoneCommand.parse(body, true)?.code != null || Ticket.parseCommand(body) != null) {

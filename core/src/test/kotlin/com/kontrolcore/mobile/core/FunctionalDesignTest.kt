@@ -20,6 +20,20 @@ class FunctionalDesignTest {
     private fun snoozed(name: String, hours: Int, time: Long) = msg("KontrolCore: Snoozed", "\"$name\" snoozed for $hours hour${if (hours == 1) "" else "s"}.", time)
     private val now = 10_000L
 
+    // What the extension really sends: every alert title starts "KontrolCore: " ("[CRITICAL] " too when urgent). It must still be an alert, never taken for a reply
+    // (field test 2026-12-19: the run list showed the failure but "View alert" found no incident).
+    @Test fun alertsWithTheExtensionsPrefixAreIncidentsAndRunsTogether() {
+        val real = msg("KontrolCore: \"Click Element\" started failing", "Open KontrolCore for details.", 1000, tags = listOf("x"))
+        val urgent = msg("[CRITICAL] KontrolCore: \"Click Element\" has failed 3 times in a row", "Latest run failed on:\nhttps://shop.example\n\nStep: Click element", 1100, tags = listOf("x"))
+        assertNull(Replies.parse(real)); assertNull(Replies.parse(urgent))
+        val incidents = IncidentBook.build(listOf(real, urgent), now)
+        assertEquals(1, incidents.size)
+        val runs = RunBook.build(listOf(real, urgent), emptyList(), now)
+        assertTrue(runs.isNotEmpty())
+        assertTrue(runs.all { r -> incidents.any { it.id == r.incidentId } })
+        assertEquals(ReplyKind.ACKNOWLEDGED, Replies.parse(ack("Click Element", 1200))!!.kind)
+    }
+
     // AC-01: one incident with ten failing runs is one incident, and Home and Alerts agree.
     @Test fun oneIncidentWithTenFailingRunsIsOneIncident() {
         val messages = listOf(failing("Accessibility Issues", 1000)) + (2..10).map { streak("Accessibility Issues", it, 1000L + it * 60) }
