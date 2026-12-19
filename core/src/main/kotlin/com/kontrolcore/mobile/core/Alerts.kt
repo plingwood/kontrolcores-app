@@ -31,7 +31,11 @@ object Alerts {
     /** The meaning of a message, or null when it is not about the person's scenarios (an unreadable event, say). */
     fun classify(m: NtfyMessage): Alert? {
         if (!m.isMessage) return null
-        val title = m.title.trim()
+        // The extension puts "KontrolCore: " (and "[CRITICAL] " for an urgent one) in front of every alert title, and answers commands with the same prefix.
+        // An alert is told from a reply by what follows: a quoted scenario name, "Still failing:" or "Suite ...".
+        val raw = m.title.trim().removePrefix("[CRITICAL]").trim()
+        val rest = raw.removePrefix("KontrolCore:").trim()
+        val title = if (raw.startsWith("KontrolCore:") && (rest.startsWith("\"") || STILL_FAILING.containsMatchIn(rest) || SUITE.containsMatchIn(rest))) rest else raw
         val body = m.message
         // What the person or the app sent to the topic is a command, not an alert.
         if (PhoneCommand.parse(body, true)?.code != null || Ticket.parseCommand(body) != null) {

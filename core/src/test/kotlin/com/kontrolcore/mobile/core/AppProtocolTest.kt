@@ -107,6 +107,12 @@ class AppProtocolTest {
         val suite = Alerts.classify(msg("Suite failed: Nightly", "1 of 4 failed", 1))!!
         assertEquals(AlertKind.FAILING, suite.kind); assertEquals("Nightly", suite.name)
         assertEquals(AlertKind.INFO, Alerts.classify(msg("Suite passed: Nightly", "ok", 1))!!.kind)
+        // What the extension really sends: a prefix in front of the title (KON-490 field test, 2026-12-19).
+        val real = Alerts.classify(msg("KontrolCore: \"Click Element\" started failing", "Open KontrolCore for details.", 1))!!
+        assertEquals(AlertKind.FAILING, real.kind); assertEquals("Click Element", real.name)
+        assertEquals(AlertKind.FAILING, Alerts.classify(msg("[CRITICAL] KontrolCore: \"Login\" has failed 3 times in a row", "x", 1))!!.kind)
+        assertEquals(AlertKind.RECOVERED, Alerts.classify(msg("KontrolCore: \"Login\" recovered", "x", 1))!!.kind)
+        assertEquals(AlertKind.FAILING, Alerts.classify(msg("KontrolCore: Still failing: \"Login\"", "x", 1))!!.kind)
         assertEquals(AlertKind.REPLY, Alerts.classify(msg("KontrolCore: Too old", "Send it again", 1))!!.kind)
         assertEquals(AlertKind.COMMAND, Alerts.classify(msg("", "RUN Login #123456", 1))!!.kind)
         assertEquals(AlertKind.COMMAND, Alerts.classify(msg("", "ACK Login ~65f3a1b2.ABCDEFGHIJKLMNOP", 1))!!.kind)
