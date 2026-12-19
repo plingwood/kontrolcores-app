@@ -19,7 +19,7 @@ class NtfyClient(private val topicUrl: String, private val userAgent: String = "
      * Reads the stream until [shouldStop] says so, the server closes it, or a read fails (the caller reconnects). Each message line goes to [onMessage]
      * (open and keepalive events are not messages). Returns normally when the server ends the stream; throws on a network error or a refusal.
      */
-    fun stream(since: String, shouldStop: () -> Boolean, onConnected: () -> Unit = {}, onMessage: (NtfyMessage) -> Unit) {
+    fun stream(since: String, shouldStop: () -> Boolean, onConnected: () -> Unit = {}, onEvent: (NtfyMessage) -> Unit = {}, onMessage: (NtfyMessage) -> Unit) {
         val conn = URL(streamUrl(since)).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "GET"
@@ -34,6 +34,7 @@ class NtfyClient(private val topicUrl: String, private val userAgent: String = "
                 while (!shouldStop()) {
                     val line = r.readLine() ?: break
                     val m = NtfyMessage.parse(line) ?: continue
+                    onEvent(m) // open and keepalive too: they are how the phone knows the stream is alive
                     if (m.isMessage) onMessage(m)
                 }
             }
@@ -57,8 +58,11 @@ class NtfyClient(private val topicUrl: String, private val userAgent: String = "
         }
     }
 
-    /** Sends [text] to the topic. Throws [HttpError] if ntfy refuses it. */
-    fun publish(text: String) {
+    /** What ntfy says about a message it took: its id (a RESULT line names it) and its own time. */
+    data class Published(val id: String, val time: Long)
+
+    /** Sends [text] to the topic. Throws [HttpError] if ntfy refuses it. Returns ntfy's id for the message when its answer can be read. */
+    fun publish(text: String): Published? {
         val conn = URL(topicUrl).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
@@ -70,7 +74,9 @@ class NtfyClient(private val topicUrl: String, private val userAgent: String = "
             conn.outputStream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             if (code !in 200..299) throw HttpError(code, "ntfy answered $code")
-            conn.inputStream.use { it.readBytes() }
+            val answer = conn.inputStream.use { String(it.readBytes(), Charsets.UTF_8) }
+            val m = NtfyMessage.parse(answer)
+            return if (m != null && m.id.isNotEmpty()) Published(m.id, m.time) else null
         } finally {
             conn.disconnect()
         }
@@ -83,7 +89,7 @@ class NtfyClient(private val topicUrl: String, private val userAgent: String = "
  */
 class CommandSender(
     private val secret32: String,
-    private val publish: (String) -> Unit,
+    private val publish: (String) -> Any?,
     private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
     private val sleep: (Long) -> Unit = { Thread.sleep(it) },
     /** Seconds left in a step below which the app waits for the next one. */
@@ -95,7 +101,7 @@ class CommandSender(
     var lastCounter: Long = lastCounter
         private set
 
-    data class Sent(val message: String, val at: Long, val waitedSeconds: Long)
+    data class Sent(val message: String, val at: Long, val waitedSeconds: Long, val published: NtfyClient.Published? = null)
 
     @Synchronized
     fun send(command: String, name: String, hours: Int = 1): Sent {
@@ -110,8 +116,8 @@ class CommandSender(
             if (Totp.counterAt(now) == lastCounter) now = (lastCounter + 1) * Totp.STEP_SECONDS
         }
         val message = PhoneCommand.formatAt(command, name, hours, secret32, now)
-        publish(message)
+        val answer = publish(message)
         lastCounter = Totp.counterAt(now)
-        return Sent(message, now, waited)
+        return Sent(message, now, waited, answer as? NtfyClient.Published)
     }
 }
