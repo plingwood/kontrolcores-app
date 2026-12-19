@@ -72,18 +72,31 @@ abstract class ListScreen : Screen() {
             e.addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-                override fun afterTextChanged(s: Editable?) { typing = true; onSearch(s?.toString() ?: ""); typing = false; onRenderBody() }
+                override fun afterTextChanged(s: Editable?) {
+                    if (typing) return
+                    typing = true
+                    onSearch(s?.toString() ?: "")
+                    onRenderBody()
+                    typing = false
+                }
             })
             searchBox = e
         }
-        (box.parent as? ViewGroup)?.removeView(box)
-        addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(48)).also { it.topMargin = ctx.dp(8); it.bottomMargin = ctx.dp(8) })
+        if (box.parent != this) {
+            (box.parent as? ViewGroup)?.removeView(box)
+            addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ctx.dp(48)).also { it.topMargin = ctx.dp(8); it.bottomMargin = ctx.dp(8) })
+        }
+        if (!typing && box.text.toString() != searchText()) {
+            box.setText(searchText())
+        }
     }
 
     override fun onRenderBody() {
         if (!::headerHolder.isInitialized) return
-        headerHolder.removeAllViews()
-        header(headerHolder)
+        if (!typing) {
+            headerHolder.removeAllViews()
+            header(headerHolder)
+        }
         val list = rows()
         adapter.submitList(list)
         emptyHolder.removeAllViews()
