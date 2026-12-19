@@ -110,6 +110,11 @@ object IncidentBook {
                     val cmd = lastAckCommand[Ticket.cleanName(b.name)]
                     b.ackBy = if (mine) "This phone" else if (cmd != null && m.time - cmd <= 600) "A paired phone" else "Your computer"
                     b.activity.add(IncidentEvent(m.time, EventType.ACKNOWLEDGED, "Acknowledged by ${b.ackBy.lowercase()}", m.id))
+                } else if (reply.kind == ReplyKind.NOTHING_OPEN && b.state != IncidentState.RESOLVED) {
+                    // The computer says it has no open problem for this name (it recovered, or was acknowledged there, and this phone never heard): believe it, so a command
+                    // the computer keeps refusing does not leave the alert open here for good. A later alert opens it again.
+                    b.state = IncidentState.RESOLVED; b.resolvedAt = m.time; b.lastSeen = m.time; b.mutedUntil = 0
+                    b.activity.add(IncidentEvent(m.time, EventType.RESOLVED, "No longer open on your computer", m.id))
                 } else if (reply.kind == ReplyKind.SNOOZED && b.state != IncidentState.RESOLVED) {
                     b.mutedUntil = m.time + reply.hours * 3600L
                     b.activity.add(IncidentEvent(m.time, EventType.MUTED, "Muted for ${reply.hours} hour${if (reply.hours == 1) "" else "s"}", m.id))
