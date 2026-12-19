@@ -41,26 +41,33 @@ object Vault {
         return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply { init(spec) }.generateKey()
     }
 
-    fun has(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains("blob") && runCatching { key() != null }.getOrDefault(false)
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Stores the secret, replacing any earlier one. The person must have unlocked within [AUTH_SECONDS]; otherwise [NeedsUnlock]. Throws if the phone has no screen lock. */
-    fun save(context: Context, secret32: String) {
-        remove(context)
-        val k = makeKey()
+    fun has(context: Context, ws: String): Boolean = prefs(context).contains("blob-$ws") && runCatching { key() != null }.getOrDefault(false)
+
+    /** An install from before several workspaces kept one blob under "blob": it becomes the first workspace's, still sealed by the same Keystore key. */
+    fun migrateLegacy(context: Context, ws: String) {
+        val p = prefs(context)
+        val old = p.getString("blob", null) ?: return
+        p.edit().putString("blob-$ws", old).remove("blob").apply()
+    }
+
+    /** Stores the secret for a workspace. The person must have unlocked within [AUTH_SECONDS]; otherwise [NeedsUnlock]. Throws if the phone has no screen lock. One Keystore key seals every workspace's secret. */
+    fun save(context: Context, ws: String, secret32: String) {
+        val k = key() ?: makeKey()
         try {
             val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, k) }
             val enc = c.doFinal(secret32.toByteArray(Charsets.UTF_8))
             val blob = Base64.encodeToString(c.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(enc, Base64.NO_WRAP)
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("blob", blob).apply()
+            prefs(context).edit().putString("blob-$ws", blob).apply()
         } catch (e: UserNotAuthenticatedException) {
-            remove(context)
             throw NeedsUnlock()
         }
     }
 
     /** The secret. Throws [NeedsUnlock] when the unlock has run out, [Lost] when it is gone (a changed screen lock can invalidate the key). */
-    fun secret(context: Context): String {
-        val blob = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("blob", null) ?: throw Lost()
+    fun secret(context: Context, ws: String): String {
+        val blob = prefs(context).getString("blob-$ws", null) ?: throw Lost()
         val k = try { key() } catch (e: Exception) { null } ?: throw Lost()
         val (ivText, encText) = blob.split(":").let { if (it.size != 2) throw Lost() else it[0] to it[1] }
         try {
@@ -77,8 +84,10 @@ object Vault {
         }
     }
 
-    fun remove(context: Context) {
-        runCatching { store().deleteEntry(ALIAS) }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    /** Forgets one workspace's secret; when none is left the Keystore key goes too. */
+    fun remove(context: Context, ws: String) {
+        val p = prefs(context)
+        p.edit().remove("blob-$ws").apply()
+        if (p.all.keys.none { it.startsWith("blob") }) runCatching { store().deleteEntry(ALIAS) }
     }
 }

@@ -21,8 +21,12 @@ object Gate {
 
     fun lock() { unlockedAt = 0L }
 
+    /** Tests only: skip the system prompt. */
+    @JvmField var bypassForTests = false
+
     /** Asks the person to unlock, unless they just did and [force] is off. [onFail] gets a plain-words reason, or "" when they simply backed out. */
     fun require(activity: FragmentActivity, title: String, force: Boolean = false, onFail: (String) -> Unit = {}, onOk: () -> Unit) {
+        if (bypassForTests) { unlockedAt = System.currentTimeMillis(); onOk(); return }
         if (!force && fresh()) { onOk(); return }
         if (!available(activity)) { onFail("Set a screen lock (a PIN, pattern, password or fingerprint) on this phone first. KontrolCore keeps its key behind it."); return }
         val prompt = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), object : BiometricPrompt.AuthenticationCallback() {

@@ -5,7 +5,10 @@ import android.app.Application
 class KontrolApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        Repo.init(this)
+        Settings.init(this)
+        Settings.applyTheme()
+        Store.init(this)
+        Diag.init(this)
         Notifier.ensureChannels(this)
     }
 }

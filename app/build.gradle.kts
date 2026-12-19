@@ -60,6 +60,9 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     // QR scanning without Google Play services (the design keeps Google out as a third party): zxing's own camera screen.
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     testImplementation(kotlin("test"))

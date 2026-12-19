@@ -43,6 +43,10 @@ class NtfyClient(private val topicUrl: String, private val userAgent: String = "
         }
     }
 
+    /** The server's own clock from the last answer it gave (its Date header), unix seconds; 0 if it gave none. Used for "last sync", never to order events. */
+    @Volatile var serverTime: Long = 0L
+        private set
+
     /** Messages since a point, read once (no stream): used to catch up and to look for a reply. */
     fun poll(since: String): List<NtfyMessage> {
         val conn = URL("$topicUrl/json?poll=1&since=${NtfyAddress.encodeComponent(since)}").openConnection() as HttpURLConnection
@@ -51,6 +55,7 @@ class NtfyClient(private val topicUrl: String, private val userAgent: String = "
             conn.readTimeout = 30_000
             conn.setRequestProperty("User-Agent", userAgent)
             val code = conn.responseCode
+            serverTime = conn.date / 1000
             if (code != 200) throw HttpError(code, "ntfy answered $code")
             return conn.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines -> lines.mapNotNull { NtfyMessage.parse(it) }.filter { it.isMessage }.toList() }
         } finally {
